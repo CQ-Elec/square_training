@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>舒尔特方格训练｜专注力评估</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        background-color: #f0f4f8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 30px 15px;
+      }
+      .container {
+        max-width: 550px;
+        width: 100%;
+      }
+      h1 {
+        text-align: center;
+        color: #2d3748;
+        margin-bottom: 20px;
+      }
+      .control-box {
+        background: #ffffff;
+        padding: 16px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px #00000015;
+        margin-bottom: 15px;
+      }
+      .difficulty-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      button {
+        padding: 10px 18px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 15px;
+        transition: 0.2s;
+      }
+      .diff-btn {
+        background: #cbd5e0;
+      }
+      .diff-btn.active {
+        background: #3182ce;
+        color: white;
+      }
+      .reset-btn {
+        background: #e53e3e;
+        color: white;
+      }
+      .info-text {
+        margin: 8px 0;
+        font-size: 16px;
+        color: #2d3748;
+      }
+      /* 评估面板 */
+      .eval-box {
+        background: #fffbeb;
+        border: 1px solid #f6e0b5;
+        padding: 14px;
+        border-radius: 10px;
+        margin-bottom: 18px;
+      }
+      .eval-title {
+        font-weight: bold;
+        color: #c05621;
+        margin-bottom: 6px;
+      }
+      .eval-result {
+        font-size: 17px;
+      }
+      .grid-wrap {
+        background: white;
+        padding: 16px;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px #00000018;
+      }
+      .schulte-grid {
+        display: grid;
+        gap: 6px;
+      }
+      .cell {
+        aspect-ratio: 1/1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 20px;
+        font-weight: bold;
+        background: #edf2f7;
+        border-radius: 6px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .cell:hover {
+        background: #bee3f8;
+      }
+      .cell.done {
+        background: #68d391;
+        color: white;
+      }
+      .tip {
+        margin-top: 14px;
+        text-align: center;
+        font-size: 15px;
+        color: #718096;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>舒尔特方格训练</h1>
+      <h4>（想要变得与陈秦一样聪明的话就加油练习吧）</h4>
+      <h4>
+        游戏规则：按顺序点击数字方块，越快越好，点击方块自动开始计时，完成后结束计时
+      </h4>
+      <div class="control-box">
+        <div class="difficulty-group">
+          <button class="diff-btn" data-size="3">简单 3×3</button>
+          <button class="diff-btn active" data-size="5">中等 5×5</button>
+          <button class="diff-btn" data-size="7">困难 7×7</button>
+        </div>
+        <button class="reset-btn">重新开始</button>
+        <div class="info-text">用时：<span id="time">0.00</span> 秒</div>
+        <div class="info-text">下一个需要点击：<span id="nextNum">1</span></div>
+      </div>
+
+      <!-- 水平评估区域 -->
+      <div class="eval-box">
+        <div class="eval-title">📊 专注力水平评估</div>
+        <div class="eval-result" id="evalText">尚未完成本次测试</div>
+      </div>
+
+      <div class="grid-wrap">
+        <div class="schulte-grid" id="grid"></div>
+      </div>
+      <div class="tip">按顺序从1点击到最大数字，训练注意力与反应速度</div>
+    </div>
+
+    <script>
+      const gridEl = document.getElementById("grid");
+      const timeEl = document.getElementById("time");
+      const nextEl = document.getElementById("nextNum");
+      const diffBtns = document.querySelectorAll(".diff-btn");
+      const resetBtn = document.querySelector(".reset-btn");
+      const evalText = document.getElementById("evalText");
+
+      let gridSize = 5;
+      let nextTarget = 1;
+      let maxNum;
+      let timer = null;
+      let startTime = null;
+      let isRunning = false;
+
+      // 评估标准 参考舒尔特方格通用时间参考
+      function getEvaluate(size, sec) {
+        let level, desc;
+        if (size === 3) {
+          if (sec <= 8) {
+            level = "⭐优秀";
+            desc = "注意力非常集中，反应迅速";
+          } else if (sec <= 13) {
+            level = "✅良好";
+            desc = "专注力表现不错";
+          } else if (sec <= 18) {
+            level = "🟡合格";
+            desc = "基本达标，可以多加练习";
+          } else {
+            level = "🔴有待提升";
+            desc = "建议多做舒尔特训练提升专注力";
+          }
+        } else if (size === 5) {
+          if (sec <= 20) {
+            level = "⭐优秀";
+            desc = "专注力很强，视觉搜索效率高";
+          } else if (sec <= 30) {
+            level = "✅良好";
+            desc = "正常成年人较好水平";
+          } else if (sec <= 42) {
+            level = "🟡合格";
+            desc = "达到基础标准，可继续练习提速";
+          } else {
+            level = "🔴有待提升";
+            desc = "需要坚持训练，改善注意力";
+          }
+        } else if (size === 7) {
+          if (sec <= 55) {
+            level = "⭐优秀";
+            desc = "极高专注力水平";
+          } else if (sec <= 75) {
+            level = "✅良好";
+            desc = "表现很不错";
+          } else if (sec <= 100) {
+            level = "🟡合格";
+            desc = "勉强达标，多练习";
+          } else {
+            level = "🔴有待提升";
+            desc = "难度较高，建议先从5×5练习";
+          }
+        }
+        return { level, desc };
+      }
+
+      // 洗牌算法
+      function shuffle(arr) {
+        let temp = [...arr];
+        for (let i = temp.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [temp[i], temp[j]] = [temp[j], temp[i]];
+        }
+        return temp;
+      }
+
+      // 渲染方格
+      function renderGrid() {
+        maxNum = gridSize * gridSize;
+        nextTarget = 1;
+        nextEl.innerText = nextTarget;
+        timeEl.innerText = "0.00";
+        isRunning = false;
+        evalText.innerText = "尚未完成本次测试";
+        if (timer) clearInterval(timer);
+
+        let numList = [];
+        for (let i = 1; i <= maxNum; i++) numList.push(i);
+        numList = shuffle(numList);
+
+        gridEl.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+        gridEl.innerHTML = "";
+
+        numList.forEach((num) => {
+          const div = document.createElement("div");
+          div.className = "cell";
+          div.innerText = num;
+          div.dataset.val = num;
+          div.onclick = () => handleClick(num, div);
+          gridEl.appendChild(div);
+        });
+      }
+
+      function handleClick(num, dom) {
+        if (!isRunning) {
+          // 第一次点击启动计时
+          isRunning = true;
+          startTime = Date.now();
+          timer = setInterval(() => {
+            const delta = (Date.now() - startTime) / 1000;
+            timeEl.innerText = delta.toFixed(2);
+          }, 100);
+        }
+
+        if (num === nextTarget) {
+          dom.classList.add("done");
+          nextTarget++;
+          nextEl.innerText = nextTarget;
+
+          if (nextTarget > maxNum) {
+            clearInterval(timer);
+            const cost = (Date.now() - startTime) / 1000;
+            const res = getEvaluate(gridSize, cost);
+            // 更新页面评估
+            evalText.innerHTML = `难度${gridSize}×${gridSize}｜用时 ${cost.toFixed(2)}秒<br>结果：${res.level} — ${res.desc}`;
+            alert(
+              `🎉训练完成！总用时 ${cost.toFixed(2)} 秒\n${res.level} ${res.desc}`,
+            );
+          }
+        } else {
+          dom.style.background = "#fc8181";
+          setTimeout(() => {
+            if (!dom.classList.contains("done"))
+              dom.style.background = "#edf2f7";
+          }, 250);
+        }
+      }
+
+      //难度切换
+      diffBtns.forEach((btn) => {
+        btn.onclick = () => {
+          diffBtns.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          gridSize = Number(btn.dataset.size);
+          renderGrid();
+        };
+      });
+
+      resetBtn.onclick = renderGrid;
+
+      //初始化
+      renderGrid();
+    </script>
+  </body>
+</html>
